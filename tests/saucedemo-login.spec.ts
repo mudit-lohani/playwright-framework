@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/pageobjectfixture';
 import { TEST_DATA } from 'test-data/testdata';
 
-test("verify inventory page with products coming", async ({ page, loginPage, productListPage, cartPage }) => {
+test("Verify inventory page with products coming", async ({ page, loginPage, productListPage, cartPage }) => {
 
     await page.goto(TEST_DATA.urls.inventory);
     await expect(productListPage.productHeading).toBeVisible();
