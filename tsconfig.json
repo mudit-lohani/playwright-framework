@@ -1,0 +1,66 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "commonjs",
+        "moduleResolution": "node",
+        "strict": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "outDir": "./dist",
+        "rootDir": "./",
+        "resolveJsonModule": true,
+        // baseUrl is required for paths to work
+        // '.' means: resolve from the project root
+        "baseUrl": ".",
+        "paths": {
+            // @src/* maps to anything inside src/
+            // The array allows fallback paths — we only need one
+            "@src/*": [
+                "src/*"
+            ],
+            // Direct aliases for the folders we import most often
+            // These save the most typing in test files
+            "@fixtures": [
+                "src/fixtures/index.ts"
+            ],
+            "@pages/*": [
+                "src/pages/*"
+            ],
+            "@components/*": [
+                "src/components/*"
+            ],
+            "@api/*": [
+                "src/api/*"
+            ],
+            "@utils/*": [
+                "src/utils/*"
+            ],
+            "@helpers/*": [
+                "src/helpers/*"
+            ],
+            "@types/*": [
+                "src/types/*"
+            ],
+            "@constants/*": [
+                "src/constants/*"
+            ],
+            "@builders/*": [
+                "src/builders/*"
+            ]
+        }
+    },
+    "include": [
+        // Type-check everything in src/ — Page Objects, fixtures, clients, utils
+        "src/**/*.ts",
+        // Type-check all test files
+        "tests/**/*.ts",
+        // Type-check the config itself
+        "playwright.config.ts",
+        // Type-check global setup and teardown
+        "support/**/*.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist"
+    ]
+}
