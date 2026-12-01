@@ -24,7 +24,8 @@ jobs:
     # Runs all steps inside Microsoft's official Playwright container
     # Matches @playwright/test v1.64.1 in your package.json
     container:
-      image: ://microsoft.com
+      #image: ://microsoft.com
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001 --ipc=host
 
     steps:
