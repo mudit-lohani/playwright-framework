@@ -21,19 +21,29 @@ jobs:
     timeout-minutes: 60
     runs-on: ubuntu-latest
 
-    steps:
-    - uses: actions/checkout@v4
+    # Runs all steps inside Microsoft's official Playwright container
+    # Matches @playwright/test v1.64.1 in your package.json
+    container:
+      image: ://microsoft.com
+      options: --user 1001 --ipc=host
 
-    - uses: actions/setup-node@v4
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Cache npm dependencies
+      uses: actions/cache@v4
       with:
-        node-version: lts/*
-        cache: 'npm'
+        path: ~/.npm
+        key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-
 
     - name: Install dependencies
-      run: npm ci
-
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps chromium
+      run: npm ci --no-audit --no-fund
+      env:
+        # Browsers are already inside the Docker image; skip re-downloading them
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
     - name: Run Playwright tests
       run: npx playwright test
