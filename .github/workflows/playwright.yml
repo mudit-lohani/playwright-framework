@@ -148,3 +148,9 @@ jobs:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_branch: gh-pages
         publish_dir: ./allure-report
+
+    - name: Print Allure Report URL
+      run: |
+        echo "### 📊 Live Allure Dashboard" >> $GITHUB_STEP_SUMMARY
+        echo "👉 **Open Allure Report**" >> $GITHUB_STEP_SUMMARY
+
