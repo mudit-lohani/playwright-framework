@@ -1,4 +1,4 @@
-name: Playwright Tests
+name: Playwright Tests (Parallel)
 
 on:
   push:
@@ -17,14 +17,18 @@ on:
         default: 'qa'
 
 jobs:
-  test:
+  playwright-tests:
     timeout-minutes: 60
     runs-on: ubuntu-latest
 
-    # Runs all steps inside Microsoft's official Playwright container
-    # Matches @playwright/test v1.64.1 in your package.json
+    # 👇 Spins up 4 parallel public runners simultaneously
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
+
     container:
-      #image: ://microsoft.com
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001 --ipc=host
 
@@ -43,26 +47,62 @@ jobs:
     - name: Install dependencies
       run: npm ci --no-audit --no-fund
       env:
-        # Browsers are already inside the Docker image; skip re-downloading them
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
-    - name: Run Playwright tests
-      run: npx playwright test
+    # 👇 Each runner executes only its assigned 25% slice of tests
+    - name: Run Playwright tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+      run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob
       env:
         ENV: ${{ inputs.target_env || 'dev' }}
 
-    - name: Upload Playwright Report
+    # Upload partial Playwright blob report from each shard
+    - name: Upload Blob Report
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v4
       with:
-        name: playwright-report-${{ inputs.target_env || 'dev' }}
-        path: playwright-report/
-        retention-days: 30
+        name: blob-report-${{ matrix.shardIndex }}
+        path: blob-report/
+        retention-days: 1
 
+    # Upload Allure results from each shard
     - name: Upload Allure Results
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v4
       with:
-        name: allure-results-${{ inputs.target_env || 'dev' }}
+        name: allure-results-${{ matrix.shardIndex }}
         path: allure-results/
+        retention-days: 1
+
+  # 👇 Final job merges all 4 shards into 1 unified report
+  merge-reports:
+    if: ${{ !cancelled() }}
+    needs: [playwright-tests]
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: npm ci --no-audit --no-fund
+      env:
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+
+    - name: Download all blob reports
+      uses: actions/download-artifact@v4
+      with:
+        path: all-blob-reports
+        pattern: blob-report-*
+        merge-multiple: true
+
+    - name: Merge into single HTML report
+      run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+    - name: Upload Unified Playwright Report
+      uses: actions/upload-artifact@v4
+      with:
+        name: playwright-report-${{ inputs.target_env || 'dev' }}
+        path: playwright-report/
         retention-days: 30
